@@ -65,7 +65,6 @@ export default function ConstantsPanel() {
 					onChange={(e) => {
 						set("aeoYear", Number(e.target.value));
 						set("scenario", default_scenario(Number(e.target.value)));
-						console.log(default_scenario(Number(e.target.value)));
 					}}
 					className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
 				>

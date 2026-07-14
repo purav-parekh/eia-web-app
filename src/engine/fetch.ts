@@ -33,7 +33,7 @@ export async function fetchSectorData(
 	const params = new URLSearchParams({
 		frequency: "annual",
 		"data[0]": "value",
-		"facets[scenario][]": default_scenario(aeoYear),
+		"facets[scenario][]": scenario,
 		"facets[tableId][]": "3",
 		start: String(benchmarkYear),
 		"sort[0][column]": "period",
