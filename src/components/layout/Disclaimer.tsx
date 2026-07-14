@@ -1,0 +1,19 @@
+export default function Disclaimer() {
+	return (
+		<footer>
+			<div
+				className="max-w-screen-2xl mx-auto flex items-center gap-3 text-white px-6 py-4"
+				style={{ backgroundColor: "#2e2e2e", maxWidth: "100vw" }}
+			>
+				This software was developed at the National Institute of Standards and Technology by employees of the Federal
+				Government in the course of their official duties. Pursuant to title 17 Section 105 of the United States Code
+				this software is not subject to copyright protection and is in the public domain. It is an experimental system.
+				NIST assumes no responsibility whatsoever for its use by other parties, and makes no guarantees, expressed or
+				implied, about its quality, reliability, or any other characteristic. We would appreciate acknowledgement if the
+				software is used. This software can be redistributed and/or modified freely provided that any derivative works
+				bear some notice that they are derived from it, and any modified versions bear some notice that they have been
+				modified.
+			</div>
+		</footer>
+	);
+}
