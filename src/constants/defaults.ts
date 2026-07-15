@@ -6,7 +6,6 @@ export const DEFAULT_CONSTANTS: AppConstants = {
 	st: 0.014,
 	lt: 0.02,
 	inf: 0.017,
-	apiKey: "",
 	inflationRates: [0.02, 0.03, 0.04, 0.05],
 };
 

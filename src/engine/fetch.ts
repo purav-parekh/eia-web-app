@@ -25,7 +25,6 @@ export async function fetchSectorData(
 	aeoYear: number,
 	scenario: string,
 	benchmarkYear: number,
-	apiKey: string,
 	onProgress?: (msg: string) => void,
 ): Promise<EIARecord[]> {
 	const url = `https://api.eia.gov/v2/aeo/${aeoYear}/data/`;
@@ -33,7 +32,7 @@ export async function fetchSectorData(
 	const params = new URLSearchParams({
 		frequency: "annual",
 		"data[0]": "value",
-		"facets[scenario][]": default_scenario(aeoYear),
+		"facets[scenario][]": scenario,
 		"facets[tableId][]": "3",
 		start: String(benchmarkYear),
 		"sort[0][column]": "period",
@@ -58,7 +57,6 @@ export async function fetchAllSectors(
 	aeoYear: number,
 	scenario: string,
 	benchmarkYear: number,
-	apiKey: string,
 	onProgress?: (sector: string, index: number, total: number) => void,
 ): Promise<Record<string, EIARecord[]>> {
 	const sectors = ["Residential", "Commercial", "Industrial", "Transportation"];
@@ -66,7 +64,7 @@ export async function fetchAllSectors(
 	for (let i = 0; i < sectors.length; i++) {
 		const sector = sectors[i];
 		if (onProgress) onProgress(sector, i + 1, sectors.length);
-		result[sector] = await fetchSectorData(sector, aeoYear, scenario, benchmarkYear, apiKey);
+		result[sector] = await fetchSectorData(sector, aeoYear, scenario, benchmarkYear);
 		if (i < sectors.length - 1) {
 			await new Promise((resolve) => setTimeout(resolve, 5000));
 		}

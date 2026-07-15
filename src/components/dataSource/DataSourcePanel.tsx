@@ -1,43 +1,52 @@
 import { useApp } from "../../context/AppContext";
 import { fetchAllSectors } from "../../engine/fetch";
-import type { DataSourceMode } from "../../types";
 import { derivedConstants } from "../../utils/formatters";
-import ApiKeyInput from "./ApiKeyInput";
+import { getCacheKey, saveCachedData, clearAllCachedData, loadCachedData } from "../../utils/localStorage";
 import FetchProgress from "./FetchProgress";
 import FileUpload from "./FileUpload";
 
-const MODES: { value: DataSourceMode; label: string }[] = [
-	{ value: "api", label: "Fetch from API" },
-	{ value: "upload-json", label: "Upload JSON" },
-	{ value: "upload-excel", label: "Upload Excel" },
-];
+function formatCacheDate(timestamp: number): string {
+	return new Date(timestamp).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+}
 
 export default function DataSourcePanel() {
 	const { state, dispatch } = useApp();
-	const { dataSourceMode, constants, status } = state;
+	const { dataSourceMode, constants, status, cacheInfo } = state;
+
+	const { scenario, benchmarkYear } = derivedConstants(constants.aeoYear);
+	const cacheKey = getCacheKey(constants.aeoYear, scenario, benchmarkYear);
+	const cachedEntry = loadCachedData(cacheKey);
+	const hasCachedData = cachedEntry !== null;
 
 	async function handleFetch() {
-		// if (!constants.apiKey.trim()) {
-		//   dispatch({ type: 'SET_ERROR', payload: 'API key is required.' });
-		//   return;
-		// }
-		const { scenario, benchmarkYear } = derivedConstants(constants.aeoYear);
 		dispatch({ type: "FETCH_START" });
 		try {
 			const raw = await fetchAllSectors(
 				constants.aeoYear,
 				scenario,
 				benchmarkYear,
-				constants.apiKey,
 				(sector, current, total) => dispatch({ type: "FETCH_PROGRESS", payload: { sector, current, total } }),
 			);
+			saveCachedData(cacheKey, raw, constants.aeoYear, scenario, benchmarkYear);
+			dispatch({ type: "SET_CACHE_INFO", payload: { timestamp: Date.now(), fromCache: false } });
 			dispatch({ type: "FETCH_DONE", payload: raw });
 		} catch (err) {
 			dispatch({ type: "FETCH_ERROR", payload: String(err) });
 		}
 	}
 
+	function handleClearCache() {
+		clearAllCachedData();
+		dispatch({ type: "SET_CACHE_INFO", payload: null });
+		dispatch({ type: "RESET" });
+	}
+
 	const isBusy = status === "fetching" || status === "processing";
+	const buttonLabel = status === "fetching"
+		? "Fetching..."
+		: hasCachedData
+		? "Refresh EIA Data"
+		: "Fetch EIA Data";
 
 	return (
 		<div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-4">
@@ -65,8 +74,23 @@ export default function DataSourcePanel() {
 						disabled={isBusy}
 						className="w-full rounded bg-blue-600 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
 					>
-						{status === "fetching" ? "Fetching..." : "Fetch EIA Data"}
+						{buttonLabel}
 					</button>
+
+					{cacheInfo && (
+						<div className="text-xs text-gray-500 space-y-1">
+							<p>
+								{cacheInfo.fromCache ? "Loaded from cache" : "Fetched from API"}{" "}
+								&mdash; {formatCacheDate(cacheInfo.timestamp)}
+							</p>
+							<button
+								onClick={handleClearCache}
+								className="text-red-500 hover:text-red-700 underline"
+							>
+								Clear cached data
+							</button>
+						</div>
+					)}
 				</div>
 			)}
 

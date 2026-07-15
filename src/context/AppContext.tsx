@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useReducer, useEffect, useRef } from 'react';
-import type { AppConstants, DataSourceMode, PipelineResult, FetchProgress, EIARecord } from '../types';
+import type { AppConstants, DataSourceMode, PipelineResult, FetchProgress, EIARecord, CacheInfo } from '../types';
 import { DEFAULT_CONSTANTS } from '../constants/defaults';
-import { loadApiKey } from '../utils/localStorage';
+import { getCacheKey, loadCachedData } from '../utils/localStorage';
+import { derivedConstants } from '../utils/formatters';
 
 export type AppStatus = 'idle' | 'fetching' | 'processing' | 'complete' | 'error';
 
@@ -17,6 +18,7 @@ interface AppState {
   selectedSectors:   string[];
   selectedDivisions: string[];
   selectedFuels:     string[];
+  cacheInfo:         CacheInfo | null;
 }
 
 type Action =
@@ -34,10 +36,11 @@ type Action =
   | { type: 'SET_SELECTED_SECTORS'; payload: string[] }
   | { type: 'SET_SELECTED_DIVISIONS'; payload: string[] }
   | { type: 'SET_SELECTED_FUELS'; payload: string[] }
+  | { type: 'SET_CACHE_INFO'; payload: CacheInfo | null }
   | { type: 'RESET' };
 
 const initialState: AppState = {
-  constants:         { ...DEFAULT_CONSTANTS, apiKey: loadApiKey() },
+  constants:         { ...DEFAULT_CONSTANTS },
   dataSourceMode:    'api',
   status:            'idle',
   fetchProgress:     null,
@@ -48,6 +51,7 @@ const initialState: AppState = {
   selectedSectors:   ['Residential'],
   selectedDivisions: ['United States'],
   selectedFuels:     ['Electricity'],
+  cacheInfo:         null,
 };
 
 function reducer(state: AppState, action: Action): AppState {
@@ -57,7 +61,7 @@ function reducer(state: AppState, action: Action): AppState {
     case 'SET_MODE':
       return { ...state, dataSourceMode: action.payload };
     case 'FETCH_START':
-      return { ...state, status: 'fetching', fetchProgress: null, error: null };
+      return { ...state, status: 'fetching', fetchProgress: null, error: null, cacheInfo: null };
     case 'FETCH_PROGRESS':
       return { ...state, fetchProgress: action.payload };
     case 'FETCH_DONE':
@@ -80,8 +84,10 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, selectedDivisions: action.payload };
     case 'SET_SELECTED_FUELS':
       return { ...state, selectedFuels: action.payload };
+    case 'SET_CACHE_INFO':
+      return { ...state, cacheInfo: action.payload };
     case 'RESET':
-      return { ...state, status: 'idle', rawSectorData: null, pipelineResult: null, error: null, fetchProgress: null };
+      return { ...state, status: 'idle', rawSectorData: null, pipelineResult: null, error: null, fetchProgress: null, cacheInfo: null };
     default:
       return state;
   }
@@ -96,6 +102,17 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
+
+  // Auto-load from cache on mount
+  useEffect(() => {
+    const { scenario, benchmarkYear } = derivedConstants(initialState.constants.aeoYear);
+    const cacheKey = getCacheKey(initialState.constants.aeoYear, scenario, benchmarkYear);
+    const cached = loadCachedData(cacheKey);
+    if (cached) {
+      dispatch({ type: 'SET_CACHE_INFO', payload: { timestamp: cached.timestamp, fromCache: true } });
+      dispatch({ type: 'FETCH_DONE', payload: cached.data });
+    }
+  }, []);
 
   // Run pipeline when rawSectorData changes
   const constantsRef = useRef(state.constants);

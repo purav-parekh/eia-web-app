@@ -5,7 +5,6 @@ export interface AppConstants {
 	st: number;
 	lt: number;
 	inf: number;
-	apiKey: string;
 	inflationRates: number[];
 }
 
@@ -55,4 +54,17 @@ export interface FetchProgress {
 	current: number;
 	total: number;
 	sector: string;
+}
+
+export interface CachedData {
+	data: Record<string, EIARecord[]>;
+	aeoYear: number;
+	scenario: string;
+	benchmarkYear: number;
+	timestamp: number; // ms since epoch
+}
+
+export interface CacheInfo {
+	timestamp: number;
+	fromCache: boolean;
 }
