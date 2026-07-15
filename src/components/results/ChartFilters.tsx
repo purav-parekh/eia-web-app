@@ -1,12 +1,37 @@
+import { useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import { SERIES, FUEL_MAP } from '../../constants/mappings';
 
+// Derive available fuel display names per sector from SERIES + FUEL_MAP
+const SECTOR_FUELS: Record<string, Set<string>> = {};
+for (const [sector, seriesList] of Object.entries(SERIES)) {
+  SECTOR_FUELS[sector] = new Set();
+  for (const s of seriesList) {
+    const code = s.split('_').at(-1)!;
+    const name = FUEL_MAP[code];
+    if (name) SECTOR_FUELS[sector].add(name);
+  }
+}
+
+function getAvailableFuels(selectedSectors: string[]): Set<string> {
+  const result = new Set<string>();
+  for (const sector of selectedSectors) {
+    SECTOR_FUELS[sector]?.forEach(f => result.add(f));
+  }
+  return result;
+}
 
 function MultiSelect({
-  label, options, selected, onChange,
+  label, options, selected, onChange, disabledOptions,
 }: {
-  label: string; options: string[]; selected: string[]; onChange: (v: string[]) => void;
+  label: string;
+  options: string[];
+  selected: string[];
+  onChange: (v: string[]) => void;
+  disabledOptions?: Set<string>;
 }) {
   function toggle(val: string) {
+    if (disabledOptions?.has(val)) return;
     onChange(selected.includes(val) ? selected.filter(s => s !== val) : [...selected, val]);
   }
 
@@ -14,21 +39,28 @@ function MultiSelect({
     <div>
       <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
       <div className="border border-gray-300 rounded max-h-40 overflow-y-auto">
-        {options.map(opt => (
-          <label
-            key={opt}
-            className={`flex items-center gap-2 px-3 py-1.5 cursor-pointer text-sm hover:bg-gray-50
-              ${selected.includes(opt) ? 'bg-blue-50 text-blue-800 font-medium' : 'text-gray-700'}`}
-          >
-            <input
-              type="checkbox"
-              checked={selected.includes(opt)}
-              onChange={() => toggle(opt)}
-              className="rounded border-gray-300 text-blue-600"
-            />
-            {opt}
-          </label>
-        ))}
+        {options.map(opt => {
+          const isDisabled = disabledOptions?.has(opt) ?? false;
+          return (
+            <label
+              key={opt}
+              className={`flex items-center gap-2 px-3 py-1.5 text-sm
+                ${isDisabled
+                  ? 'opacity-35 cursor-not-allowed text-gray-400'
+                  : 'cursor-pointer hover:bg-gray-50 ' + (selected.includes(opt) ? 'bg-blue-50 text-blue-800 font-medium' : 'text-gray-700')
+                }`}
+            >
+              <input
+                type="checkbox"
+                checked={selected.includes(opt)}
+                onChange={() => toggle(opt)}
+                disabled={isDisabled}
+                className="rounded border-gray-300 text-blue-600"
+              />
+              {opt}
+            </label>
+          );
+        })}
       </div>
       <p className="text-xs text-gray-400 mt-0.5">{selected.length} selected</p>
     </div>
@@ -45,6 +77,17 @@ export default function ChartFilters() {
   const sectors  = [...new Set(allRows.map(r => String(r[4])))].sort();
   const divisions = [...new Set(allRows.map(r => String(r[3])))].sort();
   const fuels    = [...new Set(allRows.map(r => String(r[5])))].sort();
+
+  const availableFuels = getAvailableFuels(selectedSectors);
+  const disabledFuels = new Set(fuels.filter(f => !availableFuels.has(f)));
+
+  // Auto-deselect fuels that are no longer available when sectors change
+  useEffect(() => {
+    const invalid = selectedFuels.filter(f => disabledFuels.has(f));
+    if (invalid.length > 0) {
+      dispatch({ type: 'SET_SELECTED_FUELS', payload: selectedFuels.filter(f => !disabledFuels.has(f)) });
+    }
+  }, [selectedSectors]);
 
   // Nominal chart types based on active inflation rates
   const nominalTypes = state.constants.inflationRates.map(r => `Nominal Indices (${r * 100}%)`);
@@ -83,6 +126,7 @@ export default function ChartFilters() {
         options={fuels}
         selected={selectedFuels}
         onChange={v => dispatch({ type: 'SET_SELECTED_FUELS', payload: v })}
+        disabledOptions={disabledFuels}
       />
     </div>
   );
