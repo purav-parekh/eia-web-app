@@ -140,16 +140,28 @@ export default function ChartPanel() {
 
 	const groupKeys = [...groups.keys()];
 
+	const yAxisLabel = selectedChart === "Energy Prices (Original)" ? "$/MMBtu" : null;
+
 	return (
 		<div>
 			<div className="mb-2 text-xs text-gray-500">
 				{groupKeys.length} line{groupKeys.length !== 1 ? "s" : ""} · {years.length} data points each
+				{yAxisLabel && <span className="ml-2">({yAxisLabel})</span>}
 			</div>
 			<ResponsiveContainer width="100%" height={420}>
 				<LineChart data={chartDataArr} margin={{ top: 4, right: 24, left: 0, bottom: 4 }}>
 					<CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
 					<XAxis dataKey="year" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
-					<YAxis tick={{ fontSize: 11 }} width={72} domain={["auto", "auto"]} />
+					<YAxis
+						tick={{ fontSize: 11 }}
+						width={44}
+						domain={["auto", "auto"]}
+						label={
+							yAxisLabel
+								? { value: yAxisLabel, angle: -90, position: "insideLeft", style: { fontSize: 11, fill: "#6b7280" } }
+								: undefined
+						}
+					/>
 					<Tooltip
 						formatter={(v) => [typeof v === "number" ? v.toFixed(4) : v, ""]}
 						labelFormatter={(l) => `Year: ${l}`}

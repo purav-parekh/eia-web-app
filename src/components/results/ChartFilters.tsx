@@ -35,9 +35,25 @@ function MultiSelect({
     onChange(selected.includes(val) ? selected.filter(s => s !== val) : [...selected, val]);
   }
 
+  const enabledOptions = options.filter(o => !(disabledOptions?.has(o) ?? false));
+  const allEnabled = enabledOptions.length > 0 && enabledOptions.every(o => selected.includes(o));
+
+  function toggleAll() {
+    if (allEnabled) {
+      onChange(selected.filter(s => disabledOptions?.has(s) ?? false));
+    } else {
+      onChange([...new Set([...selected, ...enabledOptions])]);
+    }
+  }
+
   return (
     <div>
-      <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
+      <div className="flex items-center justify-between mb-1">
+        <label className="block text-xs font-medium text-gray-600">{label}</label>
+        <button type="button" onClick={toggleAll} className="text-xs text-blue-600 hover:text-blue-800">
+          {allEnabled ? 'Deselect All' : 'Select All'}
+        </button>
+      </div>
       <div className="border border-gray-300 rounded max-h-40 overflow-y-auto">
         {options.map(opt => {
           const isDisabled = disabledOptions?.has(opt) ?? false;
@@ -62,7 +78,7 @@ function MultiSelect({
           );
         })}
       </div>
-      <p className="text-xs text-gray-400 mt-0.5">{selected.length} selected</p>
+      <p className="text-xs text-gray-400 mt-0.5">{selected.length}/{options.length} selected</p>
     </div>
   );
 }
