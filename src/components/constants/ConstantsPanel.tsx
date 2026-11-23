@@ -1,27 +1,36 @@
 import { AEO_YEAR_OPTIONS } from "../../constants/defaults";
 import { useApp } from "../../context/AppContext";
 import { default_scenario } from "../../engine/fetch";
-import { derivedConstants } from "../../utils/formatters";
+// import { derivedConstants } from "../../utils/formatters";
+import DataSourcePanel from "../dataSource/DataSourcePanel";
+import Select from "../ui/Select";
 
-const INFLATION_OPTIONS = [0.02, 0.03, 0.04, 0.05];
+// const INFLATION_OPTIONS = [0.02, 0.03, 0.04, 0.05];
+const SCENARIO_OPTIONS = [
+	"Reference Case (ref)",
+	"High Electricity Demand Price (higheldmd)",
+	"Counterfactual Base Case (cb)",
+];
 
-function RateInput({
+export function RateInput({
 	label,
 	value,
 	onChange,
 	tooltip,
+	className,
 }: {
 	label: string;
 	value: number;
 	onChange: (v: number) => void;
 	tooltip?: string;
+	className?: string;
 }) {
 	return (
 		<div>
 			<label className="block text-xs font-medium text-gray-600 mb-1" title={tooltip}>
 				{label}
 			</label>
-			<div className="flex items-center gap-1">
+			<div className={`flex items-center gap-1 ${className ?? ""}`}>
 				<input
 					type="number"
 					step="0.01"
@@ -45,42 +54,29 @@ export default function ConstantsPanel() {
 		dispatch({ type: "SET_CONSTANTS", payload: { [key]: value } });
 	}
 
-	function toggleInflation(rate: number) {
-		const cur = constants.inflationRates;
-		const next = cur.includes(rate) ? cur.filter((r) => r !== rate) : [...cur, rate].sort();
-		set("inflationRates", next);
-	}
+	// function toggleInflation(rate: number) {
+	// 	const cur = constants.inflationRates;
+	// 	const next = cur.includes(rate) ? cur.filter((r) => r !== rate) : [...cur, rate].sort();
+	// 	set("inflationRates", next);
+	// }
 
-	const { nistYear, benchmarkYear } = derivedConstants(constants.aeoYear);
+	// const { nistYear, benchmarkYear } = derivedConstants(constants.aeoYear);
 
 	return (
 		<div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-4">
 			<h2 className="text-sm font-semibold text-gray-800 uppercase tracking-wide">Constants</h2>
 
-			{/* AEO Year */}
-			<div>
-				<label className="block text-xs font-medium text-gray-600 mb-1">AEO Year</label>
-				<select
-					value={constants.aeoYear}
-					onChange={(e) => {
-						set("aeoYear", Number(e.target.value));
-						set("scenario", default_scenario(Number(e.target.value)));
-					}}
-					className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-				>
-					{AEO_YEAR_OPTIONS.map((y) => (
-						<option key={y} value={y}>
-							{y}
-						</option>
-					))}
-				</select>
+			<Select
+				label="AEO Year"
+				value={constants.aeoYear}
+				options={AEO_YEAR_OPTIONS.map((y) => ({ value: y }))}
+				onChange={(v) => {
+					set("aeoYear", Number(v));
+					set("scenario", default_scenario(Number(v)));
+				}}
+			/>
 
-				<p className="text-xs text-gray-400 mt-1">
-					NIST Year: {nistYear} · Benchmark Year: {benchmarkYear} {/*Scenario: {scenario}*/}
-				</p>
-			</div>
-
-			<div>
+			{/* <div>
 				<label className="block text-xs font-medium text-gray-600 mb-2">Reference Case</label>
 				<div className="flex flex-wrap gap-2">
 					<label className="flex items-center gap-1.5 cursor-pointer">
@@ -92,7 +88,15 @@ export default function ConstantsPanel() {
 						/>
 					</label>
 				</div>
-			</div>
+			</div> */}
+			{/* Scenario Cases */}
+			<Select
+				label="Scenario"
+				value={constants.scenario}
+				placeholder="Default"
+				options={SCENARIO_OPTIONS.map((y) => ({ value: y }))}
+				onChange={(v) => set("scenario", v || undefined)}
+			/>
 
 			{/* Discount rates */}
 			<div className="grid grid-cols-2 gap-3">
@@ -103,22 +107,22 @@ export default function ConstantsPanel() {
 					tooltip="DOE Discount Rate (DiscountRateMemo)"
 				/>
 				<RateInput
-					label="OMB Short Term"
+					label="Inflation Rate"
+					value={constants.inf}
+					onChange={(v) => set("inf", v)}
+					tooltip="Implied long-term inflation rate"
+				/>
+				<RateInput
+					label="OMB Short Term Rate"
 					value={constants.st}
 					onChange={(v) => set("st", v)}
 					tooltip="OMB Short-term rate (years ≤10)"
 				/>
 				<RateInput
-					label="OMB Long Term"
+					label="OMB Long Term Rate"
 					value={constants.lt}
 					onChange={(v) => set("lt", v)}
 					tooltip="OMB Long-term rate (years >10)"
-				/>
-				<RateInput
-					label="Inflation Rate"
-					value={constants.inf}
-					onChange={(v) => set("inf", v)}
-					tooltip="Implied long-term inflation rate"
 				/>
 			</div>
 
@@ -126,19 +130,20 @@ export default function ConstantsPanel() {
 			<div>
 				<label className="block text-xs font-medium text-gray-600 mb-2">Nominal Indices Inflation Rates</label>
 				<div className="flex flex-wrap gap-2">
-					{INFLATION_OPTIONS.map((r) => (
-						<label key={r} className="flex items-center gap-1.5 cursor-pointer">
+					{SCENARIO_OPTIONS.map((scenario) => (
+						<label key={scenario} className="flex items-center gap-1.5 cursor-pointer">
 							<input
 								type="checkbox"
-								checked={constants.inflationRates.includes(r)}
-								onChange={() => toggleInflation(r)}
+								// checked={constants.inflationRates.includes(scenario)}
+								// onChange={() => toggleInflation(scenario)}
 								className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
 							/>
-							<span className="text-sm text-gray-700">{r * 100}%</span>
+							<span className="text-sm text-gray-700">{scenario}</span>
 						</label>
 					))}
 				</div>
 			</div>
+			<DataSourcePanel />
 		</div>
 	);
 }
