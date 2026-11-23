@@ -1,12 +1,12 @@
 import { useApp } from "../../context/AppContext";
 import { fetchAllSectors } from "../../engine/fetch";
 import { derivedConstants } from "../../utils/formatters";
-import { getCacheKey, saveCachedData, clearAllCachedData, loadCachedData } from "../../utils/localStorage";
+import { clearAllCachedData, getCacheKey, loadCachedData, saveCachedData } from "../../utils/localStorage";
 import FetchProgress from "./FetchProgress";
 import FileUpload from "./FileUpload";
 
 function formatCacheDate(timestamp: number): string {
-	return new Date(timestamp).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+	return new Date(timestamp).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
 export default function DataSourcePanel() {
@@ -21,11 +21,8 @@ export default function DataSourcePanel() {
 	async function handleFetch() {
 		dispatch({ type: "FETCH_START" });
 		try {
-			const raw = await fetchAllSectors(
-				constants.aeoYear,
-				scenario,
-				benchmarkYear,
-				(sector, current, total) => dispatch({ type: "FETCH_PROGRESS", payload: { sector, current, total } }),
+			const raw = await fetchAllSectors(constants.aeoYear, scenario, benchmarkYear, (sector, current, total) =>
+				dispatch({ type: "FETCH_PROGRESS", payload: { sector, current, total } }),
 			);
 			saveCachedData(cacheKey, raw, constants.aeoYear, scenario, benchmarkYear);
 			dispatch({ type: "SET_CACHE_INFO", payload: { timestamp: Date.now(), fromCache: false } });
@@ -42,15 +39,12 @@ export default function DataSourcePanel() {
 	}
 
 	const isBusy = status === "fetching" || status === "processing";
-	const buttonLabel = status === "fetching"
-		? "Fetching..."
-		: hasCachedData
-		? "Refresh EIA Data"
-		: "Fetch EIA Data";
+	const buttonLabel = status === "fetching" ? "Fetching..." : hasCachedData ? "Refresh EIA Data" : "Fetch EIA Data";
 
 	return (
-		<div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-4">
-			<h2 className="text-sm font-semibold text-gray-800 uppercase tracking-wide">Data Source</h2>
+		// <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-4">
+		<div>
+			{/* <h2 className="text-sm font-semibold text-gray-800 uppercase tracking-wide">Data Source</h2> */}
 
 			{/* Mode toggle */}
 			{/* <div className="flex rounded overflow-hidden border border-gray-300 text-sm">
@@ -80,13 +74,10 @@ export default function DataSourcePanel() {
 					{cacheInfo && (
 						<div className="text-xs text-gray-500 space-y-1">
 							<p>
-								{cacheInfo.fromCache ? "Loaded from cache" : "Fetched from API"}{" "}
-								&mdash; {formatCacheDate(cacheInfo.timestamp)}
+								{cacheInfo.fromCache ? "Loaded from cache" : "Fetched from API"} &mdash;{" "}
+								{formatCacheDate(cacheInfo.timestamp)}
 							</p>
-							<button
-								onClick={handleClearCache}
-								className="text-red-500 hover:text-red-700 underline"
-							>
+							<button onClick={handleClearCache} className="text-red-500 hover:text-red-700 underline">
 								Clear cached data
 							</button>
 						</div>
