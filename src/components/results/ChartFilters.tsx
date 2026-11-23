@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { SERIES, FUEL_MAP } from '../../constants/mappings';
+import { SERIES, FUEL_MAP, STATE_TO_DIVISION } from '../../constants/mappings';
 
 // Derive available fuel display names per sector from SERIES + FUEL_MAP
 const SECTOR_FUELS: Record<string, Set<string>> = {};
@@ -85,25 +85,34 @@ function MultiSelect({
 
 export default function ChartFilters() {
   const { state, dispatch } = useApp();
-  const { pipelineResult, selectedChart, selectedSectors, selectedDivisions, selectedFuels } = state;
+  const { pipelineResult, selectedChart, selectedSectors, selectedStates, selectedFuels } = state;
+
+  // Auto-deselect fuels that are no longer available when sectors change.
+  // Must run before the early return below (rules of hooks).
+  useEffect(() => {
+    if (!pipelineResult) return;
+    const available = getAvailableFuels(selectedSectors);
+    const dataFuels = new Set(pipelineResult.energyIndicesRows.map(r => String(r[5])));
+    const valid = selectedFuels.filter(f => !dataFuels.has(f) || available.has(f));
+    if (valid.length !== selectedFuels.length) {
+      dispatch({ type: 'SET_SELECTED_FUELS', payload: valid });
+    }
+  }, [pipelineResult, selectedSectors, selectedFuels, dispatch]);
 
   if (!pipelineResult) return null;
 
   const allRows  = pipelineResult.energyIndicesRows;
   const sectors  = [...new Set(allRows.map(r => String(r[4])))].sort();
-  const divisions = [...new Set(allRows.map(r => String(r[3])))].sort();
   const fuels    = [...new Set(allRows.map(r => String(r[5])))].sort();
+
+  // Build state list: only states whose division is present in data
+  const dataDivisions = new Set(allRows.map(r => String(r[3])));
+  const states = Object.keys(STATE_TO_DIVISION).filter(s => dataDivisions.has(STATE_TO_DIVISION[s])).sort(
+    (a, b) => a === 'United States' ? -1 : b === 'United States' ? 1 : a.localeCompare(b)
+  );
 
   const availableFuels = getAvailableFuels(selectedSectors);
   const disabledFuels = new Set(fuels.filter(f => !availableFuels.has(f)));
-
-  // Auto-deselect fuels that are no longer available when sectors change
-  useEffect(() => {
-    const invalid = selectedFuels.filter(f => disabledFuels.has(f));
-    if (invalid.length > 0) {
-      dispatch({ type: 'SET_SELECTED_FUELS', payload: selectedFuels.filter(f => !disabledFuels.has(f)) });
-    }
-  }, [selectedSectors]);
 
   // Nominal chart types based on active inflation rates
   const nominalTypes = state.constants.inflationRates.map(r => `Nominal Indices (${r * 100}%)`);
@@ -132,10 +141,10 @@ export default function ChartFilters() {
         onChange={v => dispatch({ type: 'SET_SELECTED_SECTORS', payload: v })}
       />
       <MultiSelect
-        label="Division"
-        options={divisions}
-        selected={selectedDivisions}
-        onChange={v => dispatch({ type: 'SET_SELECTED_DIVISIONS', payload: v })}
+        label="State"
+        options={states}
+        selected={selectedStates}
+        onChange={v => dispatch({ type: 'SET_SELECTED_STATES', payload: v })}
       />
       <MultiSelect
         label="Fuel"

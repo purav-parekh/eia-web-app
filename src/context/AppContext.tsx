@@ -16,7 +16,7 @@ interface AppState {
 	pipelineResult: PipelineResult | null;
 	selectedChart: string;
 	selectedSectors: string[];
-	selectedDivisions: string[];
+	selectedStates: string[];
 	selectedFuels: string[];
 	cacheInfo: CacheInfo | null;
 }
@@ -34,7 +34,7 @@ type Action =
 	| { type: "SET_ERROR"; payload: string }
 	| { type: "SET_CHART"; payload: string }
 	| { type: "SET_SELECTED_SECTORS"; payload: string[] }
-	| { type: "SET_SELECTED_DIVISIONS"; payload: string[] }
+	| { type: "SET_SELECTED_STATES"; payload: string[] }
 	| { type: "SET_SELECTED_FUELS"; payload: string[] }
 	| { type: "SET_CACHE_INFO"; payload: CacheInfo | null }
 	| { type: "RESET" };
@@ -49,7 +49,7 @@ const initialState: AppState = {
 	pipelineResult: null,
 	selectedChart: "Energy Prices (Original)",
 	selectedSectors: ["Residential"],
-	selectedDivisions: ["United States"],
+	selectedStates: ["United States"],
 	selectedFuels: ["Electricity"],
 	cacheInfo: null,
 };
@@ -80,8 +80,8 @@ function reducer(state: AppState, action: Action): AppState {
 			return { ...state, selectedChart: action.payload };
 		case "SET_SELECTED_SECTORS":
 			return { ...state, selectedSectors: action.payload };
-		case "SET_SELECTED_DIVISIONS":
-			return { ...state, selectedDivisions: action.payload };
+		case "SET_SELECTED_STATES":
+			return { ...state, selectedStates: action.payload };
 		case "SET_SELECTED_FUELS":
 			return { ...state, selectedFuels: action.payload };
 		case "SET_CACHE_INFO":
@@ -138,14 +138,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
 				// Auto-set default filters from result
 				const sectors = [...new Set(result.energyIndicesRows.map((r) => String(r[4])))].sort();
-				const divisions = [...new Set(result.energyIndicesRows.map((r) => String(r[3])))].sort();
 				const fuels = [...new Set(result.energyIndicesRows.map((r) => String(r[5])))].sort();
 				if (!state.selectedSectors.length) dispatch({ type: "SET_SELECTED_SECTORS", payload: sectors.slice(0, 1) });
-				if (!state.selectedDivisions.length)
-					dispatch({
-						type: "SET_SELECTED_DIVISIONS",
-						payload: divisions.filter((d) => d === "United States").slice(0, 1),
-					});
+				if (!state.selectedStates.length)
+					dispatch({ type: "SET_SELECTED_STATES", payload: ["United States"] });
 				if (!state.selectedFuels.length)
 					dispatch({ type: "SET_SELECTED_FUELS", payload: fuels.filter((f) => f === "Electricity").slice(0, 1) });
 			} catch (err) {

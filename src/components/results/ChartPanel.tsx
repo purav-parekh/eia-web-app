@@ -1,5 +1,6 @@
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useApp } from "../../context/AppContext";
+import { STATE_TO_DIVISION } from "../../constants/mappings";
 import type { FlatRow } from "../../types";
 
 const COLORS = [
@@ -75,7 +76,8 @@ function getDataForChart(
 
 export default function ChartPanel() {
 	const { state } = useApp();
-	const { pipelineResult, selectedChart, selectedSectors, selectedDivisions, selectedFuels } = state;
+	const { pipelineResult, selectedChart, selectedSectors, selectedStates, selectedFuels } = state;
+	const selectedDivisions = new Set(selectedStates.map(s => STATE_TO_DIVISION[s] ?? s));
 
 	if (!pipelineResult) {
 		return <div className="flex items-center justify-center h-64 text-gray-400 text-sm">Load data to see charts</div>;
@@ -101,7 +103,7 @@ export default function ChartPanel() {
 		const fuel = String(row[5]);
 
 		if (!selectedSectors.includes(sector)) continue;
-		if (!selectedDivisions.includes(division)) continue;
+		if (!selectedDivisions.has(division)) continue;
 		if (!selectedFuels.includes(fuel)) continue;
 
 		const gKey = `${sector} | ${division} | ${fuel}`;
