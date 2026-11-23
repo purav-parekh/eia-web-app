@@ -7,7 +7,7 @@ export default function StatusBar() {
   if (status === 'idle' && !pipelineResult) {
     return (
       <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
-        <strong>Get started:</strong> Choose a data source on the left, enter your EIA API key, then click "Fetch EIA Data" — or upload a previously generated file.
+        <strong>Get started:</strong> Pick an AEO year on the left, then click "Fetch EIA Data". Use the EERC button (top right) to calculate escalation rates.
       </div>
     );
   }
