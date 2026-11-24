@@ -1,6 +1,6 @@
 import { useApp } from "../../context/AppContext";
 import { fetchAllSectors } from "../../engine/fetch";
-import { derivedConstants } from "../../utils/formatters";
+import { activeScenarios, derivedConstants } from "../../utils/formatters";
 import { clearAllCachedData, getCacheKey, loadCachedData, saveCachedData } from "../../utils/localStorage";
 import FetchProgress from "./FetchProgress";
 import FileUpload from "./FileUpload";
@@ -13,7 +13,9 @@ export default function DataSourcePanel() {
 	const { state, dispatch } = useApp();
 	const { dataSourceMode, constants, status, cacheInfo } = state;
 
-	const { scenario, benchmarkYear } = derivedConstants(constants.aeoYear);
+	const { benchmarkYear } = derivedConstants(constants.aeoYear);
+	const scenarios = activeScenarios(constants.aeoYear, constants.scenarios);
+	const scenario = scenarios.join("+");
 	const cacheKey = getCacheKey(constants.aeoYear, scenario, benchmarkYear);
 	const cachedEntry = loadCachedData(cacheKey);
 	const hasCachedData = cachedEntry !== null;
@@ -21,7 +23,7 @@ export default function DataSourcePanel() {
 	async function handleFetch() {
 		dispatch({ type: "FETCH_START" });
 		try {
-			const raw = await fetchAllSectors(constants.aeoYear, scenario, benchmarkYear, (sector, current, total) =>
+			const raw = await fetchAllSectors(constants.aeoYear, scenarios, benchmarkYear, (sector, current, total) =>
 				dispatch({ type: "FETCH_PROGRESS", payload: { sector, current, total } }),
 			);
 			saveCachedData(cacheKey, raw, constants.aeoYear, scenario, benchmarkYear);

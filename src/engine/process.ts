@@ -22,6 +22,7 @@ export function fillZeros(data: EIARecord[]): EIARecord[] {
           (DIVISION_TO_REGION[other.regionName] ?? other.regionName) === region &&
           other.seriesId.split('_')[4] === fuelCode &&
           other.period === year &&
+          other.scenario === row.scenario &&
           parseFloat(other.value) > 0
         ) {
           row.value = other.value;
@@ -41,7 +42,6 @@ export function processData(
   fixZeros: boolean
 ): NestedData {
   const input = fixZeros ? fillZeros(data) : data;
-  const scenarioKey = scenario.startsWith('ref20') ? 'ref' : scenario;
   const nested: NestedData = new Map();
 
   for (const item of input) {
@@ -53,6 +53,8 @@ export function processData(
     const year     = parseInt(item.period, 10);
     const value    = parseFloat(item.value);
 
+    const itemScenario = item.scenario ?? scenario;
+    const scenarioKey  = itemScenario.startsWith('ref20') ? 'ref' : itemScenario;
     const key = makeKey(nistYear, scenarioKey, region, division, sector);
     if (!nested.has(key)) nested.set(key, {});
     const fuelData = nested.get(key)!;

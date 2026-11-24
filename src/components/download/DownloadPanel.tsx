@@ -1,7 +1,7 @@
 import { useApp } from '../../context/AppContext';
 import { downloadWorkbook } from '../../engine/excelIO';
 import { formatEncostTs } from '../../engine/encost';
-import { derivedConstants } from '../../utils/formatters';
+import { activeScenarios, derivedConstants } from '../../utils/formatters';
 
 export default function DownloadPanel() {
   const { state } = useApp();
@@ -29,7 +29,8 @@ export default function DownloadPanel() {
     const blob = new Blob([JSON.stringify(state.rawSectorData, null, 2)], { type: 'application/json' });
     const url  = URL.createObjectURL(blob);
     const a    = document.createElement('a');
-    const { nistYear, scenario } = derivedConstants(constants.aeoYear);
+    const { nistYear } = derivedConstants(constants.aeoYear);
+    const scenario = activeScenarios(constants.aeoYear, constants.scenarios).join('+');
     a.href     = url;
     a.download = `EIA_Raw_${nistYear}_${scenario}.json`;
     a.click();

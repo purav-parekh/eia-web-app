@@ -1,16 +1,9 @@
 import { AEO_YEAR_OPTIONS } from "../../constants/defaults";
 import { useApp } from "../../context/AppContext";
-import { default_scenario } from "../../engine/fetch";
+import { activeScenarios, scenariosForYear } from "../../utils/formatters";
 // import { derivedConstants } from "../../utils/formatters";
 import DataSourcePanel from "../dataSource/DataSourcePanel";
 import Select from "../ui/Select";
-
-// const INFLATION_OPTIONS = [0.02, 0.03, 0.04, 0.05];
-const SCENARIO_OPTIONS = [
-	"Reference Case (ref)",
-	"High Electricity Demand Price (higheldmd)",
-	"Counterfactual Base Case (cb)",
-];
 
 export function RateInput({
 	label,
@@ -61,6 +54,8 @@ export default function ConstantsPanel() {
 	// }
 
 	// const { nistYear, benchmarkYear } = derivedConstants(constants.aeoYear);
+	const scenarioOptions = scenariosForYear(constants.aeoYear);
+	const selectedScenarios = activeScenarios(constants.aeoYear, constants.scenarios);
 
 	return (
 		<div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-4">
@@ -72,7 +67,7 @@ export default function ConstantsPanel() {
 				options={AEO_YEAR_OPTIONS.map((y) => ({ value: y }))}
 				onChange={(v) => {
 					set("aeoYear", Number(v));
-					set("scenario", default_scenario(Number(v)));
+					set("scenarios", activeScenarios(Number(v)));
 				}}
 			/>
 
@@ -90,13 +85,29 @@ export default function ConstantsPanel() {
 				</div>
 			</div> */}
 			{/* Scenario Cases */}
-			<Select
-				label="Scenario"
-				value={constants.scenario}
-				placeholder="Default"
-				options={SCENARIO_OPTIONS.map((y) => ({ value: y }))}
-				onChange={(v) => set("scenario", v || undefined)}
-			/>
+			<div>
+				<label className="block text-xs font-medium text-gray-600 mb-2">Scenario</label>
+				<div className="flex flex-wrap gap-2">
+					{scenarioOptions.map((scenario) => (
+						<label key={scenario} className={`flex items-center gap-1.5 ${"cursor-pointer"}`}>
+							<input
+								type="checkbox"
+								checked={selectedScenarios.includes(scenario)}
+								onChange={(e) =>
+									set(
+										"scenarios",
+										e.target.checked
+											? [...selectedScenarios, scenario]
+											: selectedScenarios.filter((s) => s !== scenario),
+									)
+								}
+								className="border-gray-300 text-blue-600 focus:ring-blue-500"
+							/>
+							<span className="text-sm text-gray-700">{scenario}</span>
+						</label>
+					))}
+				</div>
+			</div>
 
 			{/* Discount rates */}
 			<div className="grid grid-cols-2 gap-3">
@@ -126,23 +137,6 @@ export default function ConstantsPanel() {
 				/>
 			</div>
 
-			{/* Inflation rates for nominal indices */}
-			<div>
-				<label className="block text-xs font-medium text-gray-600 mb-2">Nominal Indices Inflation Rates</label>
-				<div className="flex flex-wrap gap-2">
-					{SCENARIO_OPTIONS.map((scenario) => (
-						<label key={scenario} className="flex items-center gap-1.5 cursor-pointer">
-							<input
-								type="checkbox"
-								// checked={constants.inflationRates.includes(scenario)}
-								// onChange={() => toggleInflation(scenario)}
-								className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-							/>
-							<span className="text-sm text-gray-700">{scenario}</span>
-						</label>
-					))}
-				</div>
-			</div>
 			<DataSourcePanel />
 		</div>
 	);

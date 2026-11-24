@@ -23,7 +23,7 @@ export const default_scenario = (aeoYear: number) => {
 export async function fetchSectorData(
 	sector: string,
 	aeoYear: number,
-	scenario: string,
+	scenarios: string[],
 	benchmarkYear: number,
 	onProgress?: (msg: string) => void,
 ): Promise<EIARecord[]> {
@@ -32,7 +32,6 @@ export async function fetchSectorData(
 	const params = new URLSearchParams({
 		frequency: "annual",
 		"data[0]": "value",
-		"facets[scenario][]": scenario,
 		"facets[tableId][]": "3",
 		start: String(benchmarkYear),
 		"sort[0][column]": "period",
@@ -41,6 +40,7 @@ export async function fetchSectorData(
 		length: "5000",
 		api_key: API_KEY,
 	});
+	for (const s of scenarios) params.append("facets[scenario][]", s);
 
 	const fullUrl = `${url}?${REGION_PARAMS}&${seriesParams}&${params.toString()}`;
 	if (onProgress) onProgress(`Fetching ${sector}...`);
@@ -55,7 +55,7 @@ export async function fetchSectorData(
 
 export async function fetchAllSectors(
 	aeoYear: number,
-	scenario: string,
+	scenarios: string[],
 	benchmarkYear: number,
 	onProgress?: (sector: string, index: number, total: number) => void,
 ): Promise<Record<string, EIARecord[]>> {
@@ -64,7 +64,7 @@ export async function fetchAllSectors(
 	for (let i = 0; i < sectors.length; i++) {
 		const sector = sectors[i];
 		if (onProgress) onProgress(sector, i + 1, sectors.length);
-		result[sector] = await fetchSectorData(sector, aeoYear, scenario, benchmarkYear);
+		result[sector] = await fetchSectorData(sector, aeoYear, scenarios, benchmarkYear);
 		if (i < sectors.length - 1) {
 			await new Promise((resolve) => setTimeout(resolve, 5000));
 		}
