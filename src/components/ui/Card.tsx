@@ -10,8 +10,8 @@ export default function Card({
 	children: ReactNode;
 }) {
 	return (
-		<div className={`rounded-lg border border-gray-200 bg-white p-4 shadow-sm space-y-4 ${className}`}>
-			{title && <h3 className="text-sm font-semibold text-gray-800">{title}</h3>}
+		<div className={`rounded-lg border border-gray-200 bg-white p-3 shadow-sm space-y-4 ${className}`}>
+			{title && <h3 className="text-sm font-semibold text-gray-800 mb-2">{title}</h3>}
 			{children}
 		</div>
 	);

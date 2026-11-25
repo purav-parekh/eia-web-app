@@ -12,12 +12,14 @@ export function RateInput({
 	onChange,
 	tooltip,
 	className,
+	disabled,
 }: {
 	label: string;
 	value: number;
 	onChange: (v: number) => void;
 	tooltip?: string;
 	className?: string;
+	disabled?: boolean;
 }) {
 	return (
 		<div>
@@ -33,6 +35,7 @@ export function RateInput({
 					value={+(value * 100).toFixed(4)}
 					onChange={(e) => onChange(parseFloat(e.target.value) / 100)}
 					className="w-full rounded border border-gray-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+					disabled={disabled}
 				/>
 				<span className="text-sm text-gray-500">%</span>
 			</div>
@@ -129,6 +132,7 @@ export default function ConstantsPanel() {
 					value={constants.doe}
 					onChange={(v) => set("doe", v)}
 					tooltip="DOE Discount Rate (DiscountRateMemo)"
+					disabled={true}
 				/>
 				<RateInput
 					label="Inflation Rate"
@@ -141,12 +145,14 @@ export default function ConstantsPanel() {
 					value={constants.st}
 					onChange={(v) => set("st", v)}
 					tooltip="OMB Short-term rate (years ≤10)"
+					disabled={true}
 				/>
 				<RateInput
 					label="OMB Long Term Rate"
 					value={constants.lt}
 					onChange={(v) => set("lt", v)}
 					tooltip="OMB Long-term rate (years >10)"
+					disabled={true}
 				/>
 			</div>
 

@@ -150,7 +150,7 @@ export default function ChartPanel() {
 				{groupKeys.length} line{groupKeys.length !== 1 ? "s" : ""} · {years.length} data points each
 				{yAxisLabel && <span className="ml-2">({yAxisLabel})</span>}
 			</div>
-			<ResponsiveContainer width="100%" height={420}>
+			<ResponsiveContainer width="100%" height={340}>
 				<LineChart data={chartDataArr} margin={{ top: 4, right: 24, left: 0, bottom: 4 }}>
 					<CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
 					<XAxis dataKey="year" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
