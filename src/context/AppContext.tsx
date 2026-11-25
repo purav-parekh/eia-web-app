@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useReducer, useRef } from "react";
 import { DEFAULT_CONSTANTS } from "../constants/defaults";
 import type { AppConstants, CacheInfo, DataSourceMode, EIARecord, FetchProgress, PipelineResult } from "../types";
-import { derivedConstants } from "../utils/formatters";
+import { activeScenarios, derivedConstants } from "../utils/formatters";
 import { getCacheKey, loadCachedData } from "../utils/localStorage";
 
 export type AppStatus = "idle" | "fetching" | "processing" | "complete" | "error";
@@ -113,7 +113,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
 	// Auto-load from cache on mount
 	useEffect(() => {
-		const { scenario, benchmarkYear } = derivedConstants(initialState.constants.aeoYear);
+		const { benchmarkYear } = derivedConstants(initialState.constants.aeoYear);
+		const scenario = activeScenarios(initialState.constants.aeoYear, initialState.constants.scenarios).join("+");
 		const cacheKey = getCacheKey(initialState.constants.aeoYear, scenario, benchmarkYear);
 		const cached = loadCachedData(cacheKey);
 		if (cached) {

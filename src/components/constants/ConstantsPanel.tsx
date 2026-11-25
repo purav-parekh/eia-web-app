@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { AEO_YEAR_OPTIONS } from "../../constants/defaults";
 import { useApp } from "../../context/AppContext";
-import { activeScenarios, scenariosForYear } from "../../utils/formatters";
+import { activeScenarios, scenarioFullName, scenariosForYear } from "../../utils/formatters";
 // import { derivedConstants } from "../../utils/formatters";
 import DataSourcePanel from "../dataSource/DataSourcePanel";
 import Select from "../ui/Select";
@@ -42,6 +43,7 @@ export function RateInput({
 export default function ConstantsPanel() {
 	const { state, dispatch } = useApp();
 	const { constants } = state;
+	const [showInfo, setShowInfo] = useState(false);
 
 	function set(key: string, value: unknown) {
 		dispatch({ type: "SET_CONSTANTS", payload: { [key]: value } });
@@ -86,7 +88,18 @@ export default function ConstantsPanel() {
 			</div> */}
 			{/* Scenario Cases */}
 			<div>
-				<label className="block text-xs font-medium text-gray-600 mb-2">Scenario</label>
+				<div className="flex items-center gap-1.5 mb-2">
+					<label className="text-xs font-medium text-gray-600">Scenarios</label>
+					<button
+						type="button"
+						onClick={() => setShowInfo(true)}
+						aria-label="Scenario full names"
+						title="Scenario Full Names"
+						className="flex h-4 w-4 items-center justify-center rounded-full border border-gray-400 text-[10px] font-semibold italic text-gray-600 hover:bg-gray-100"
+					>
+						i
+					</button>
+				</div>
 				<div className="flex flex-wrap gap-2">
 					{scenarioOptions.map((scenario) => (
 						<label key={scenario} className={`flex items-center gap-1.5 ${"cursor-pointer"}`}>
@@ -138,6 +151,40 @@ export default function ConstantsPanel() {
 			</div>
 
 			<DataSourcePanel />
+
+			{showInfo && (
+				<div
+					className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+					onClick={() => setShowInfo(false)}
+				>
+					<div
+						role="dialog"
+						aria-modal="true"
+						className="w-full max-w-md rounded-lg bg-white p-4 shadow-xl"
+						onClick={(e) => e.stopPropagation()}
+					>
+						<div className="mb-3 flex items-center justify-between">
+							<h3 className="text-sm font-semibold text-gray-800">Scenarios ({constants.aeoYear})</h3>
+							<button
+								type="button"
+								onClick={() => setShowInfo(false)}
+								aria-label="Close"
+								className="text-gray-500 hover:text-gray-800"
+							>
+								✕
+							</button>
+						</div>
+						<ul className="space-y-1.5 text-sm text-gray-700">
+							{scenarioOptions.map((s) => (
+								<li key={s} className="flex gap-2">
+									<code className="w-24 shrink-0 font-mono text-xs text-gray-900">{s}</code>
+									<span>{scenarioFullName(s)}</span>
+								</li>
+							))}
+						</ul>
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }
