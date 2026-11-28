@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AEO_YEAR_OPTIONS } from "../../constants/defaults";
+import { AEO_YEAR_OPTIONS, ratesForYear } from "../../constants/defaults";
 import { useApp } from "../../context/AppContext";
 import { activeScenarios, scenarioFullName, scenariosForYear } from "../../utils/formatters";
 // import { derivedConstants } from "../../utils/formatters";
@@ -71,8 +71,10 @@ export default function ConstantsPanel() {
 				value={constants.aeoYear}
 				options={AEO_YEAR_OPTIONS.map((y) => ({ value: y }))}
 				onChange={(v) => {
-					set("aeoYear", Number(v));
-					set("scenarios", activeScenarios(Number(v)));
+					dispatch({
+						type: "SET_CONSTANTS",
+						payload: { aeoYear: Number(v), scenarios: activeScenarios(Number(v)), ...ratesForYear(Number(v)) },
+					});
 				}}
 			/>
 
