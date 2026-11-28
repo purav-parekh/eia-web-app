@@ -1,0 +1,9 @@
+services:
+  eia-app:
+    build:
+      context: .
+      args:
+        VITE_EIA_API_KEY: ${VITE_EIA_API_KEY}
+    ports:
+      - "8080:80"
+    restart: unless-stopped

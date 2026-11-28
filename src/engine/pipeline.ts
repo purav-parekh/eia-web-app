@@ -1,6 +1,6 @@
 import type { EIARecord, NestedData, PipelineResult } from '../types';
 import type { AppConstants } from '../types';
-import { derivedConstants } from '../utils/formatters';
+import { derivedConstants, activeScenarios } from '../utils/formatters';
 import { processData, extrapolateData, mergeDicts, getAllYears, buildFlatRows } from './process';
 import { originalData, normalizeTableE, normalizeTableF } from './normalize';
 import { buildNonEnergySheet } from './nonEnergy';
@@ -66,7 +66,14 @@ export function runPipeline(
   const compEscRateRows = computeCompEscRates(extMaps, nistYear);
 
   // Encost (Residential, Commercial, Industrial only)
-  const encostMaps = extMaps.slice(0, 3);
+  // Encost labels have no scenario dimension -> use primary (first) selected scenario only
+  const primary = activeScenarios(constants.aeoYear, constants.scenarios)[0];
+  const primaryKey = primary.startsWith('ref20') ? 'ref' : primary;
+  const encostMaps = extMaps.slice(0, 3).map((m) => {
+    const f: NestedData = new Map();
+    for (const [k, v] of m) if (JSON.parse(k)[1] === primaryKey) f.set(k, v);
+    return f;
+  });
   const encostData = buildEncost(encostMaps, benchmarkYear);
 
   return {

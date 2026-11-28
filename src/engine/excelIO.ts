@@ -2,7 +2,7 @@ import * as XLSX from 'xlsx';
 import type { PipelineResult, FlatRow, NestedData, EIARecord } from '../types';
 import type { AppConstants } from '../types';
 import { DIVISION_TO_REGION } from '../constants/mappings';
-import { derivedConstants } from '../utils/formatters';
+import { activeScenarios, derivedConstants } from '../utils/formatters';
 import { compEscPeriodLabels } from './compEscRates';
 
 // ── Generate workbook ─────────────────────────────────────────────────────────
@@ -70,7 +70,8 @@ export function generateWorkbook(result: PipelineResult, constants: AppConstants
 }
 
 export function downloadWorkbook(result: PipelineResult, constants: AppConstants): void {
-  const { nistYear, scenario } = derivedConstants(constants.aeoYear);
+  const { nistYear } = derivedConstants(constants.aeoYear);
+  const scenario = activeScenarios(constants.aeoYear, constants.scenarios).join('+');
   const wb = generateWorkbook(result, constants);
   XLSX.writeFile(wb, `EIA_Data_${nistYear}_${scenario}.xlsx`);
 }
