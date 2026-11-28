@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useReducer, useRef } from 
 import { DEFAULT_CONSTANTS } from "../constants/defaults";
 import type { AppConstants, CacheInfo, DataSourceMode, EIARecord, FetchProgress, PipelineResult } from "../types";
 import { activeScenarios, derivedConstants } from "../utils/formatters";
-import { getCacheKey, loadCachedData } from "../utils/localStorage";
+import { loadScenarioCaches } from "../utils/localStorage";
 
 export type AppStatus = "idle" | "fetching" | "processing" | "complete" | "error";
 
@@ -19,6 +19,8 @@ interface AppState {
 	selectedStates: string[];
 	selectedFuels: string[];
 	cacheInfo: CacheInfo | null;
+	/** scenarios whose data is loaded; drives tabs/graphs (not the checkboxes) */
+	appliedScenarios: string[];
 }
 
 type Action =
@@ -37,6 +39,7 @@ type Action =
 	| { type: "SET_SELECTED_STATES"; payload: string[] }
 	| { type: "SET_SELECTED_FUELS"; payload: string[] }
 	| { type: "SET_CACHE_INFO"; payload: CacheInfo | null }
+	| { type: "SET_APPLIED_SCENARIOS"; payload: string[] }
 	| { type: "RESET" };
 
 const initialState: AppState = {
@@ -52,12 +55,19 @@ const initialState: AppState = {
 	selectedStates: ["United States"],
 	selectedFuels: ["Electricity"],
 	cacheInfo: null,
+	appliedScenarios: [],
 };
 
 function reducer(state: AppState, action: Action): AppState {
 	switch (action.type) {
-		case "SET_CONSTANTS":
-			return { ...state, constants: { ...state.constants, ...action.payload } };
+		case "SET_CONSTANTS": {
+			const next = { ...state, constants: { ...state.constants, ...action.payload } };
+			// year change invalidates loaded data and applied scenarios
+			if (action.payload.aeoYear !== undefined && action.payload.aeoYear !== state.constants.aeoYear) {
+				return { ...next, rawSectorData: null, pipelineResult: null, appliedScenarios: [], cacheInfo: null, status: "idle" };
+			}
+			return next;
+		}
 		case "SET_MODE":
 			return { ...state, dataSourceMode: action.payload };
 		case "FETCH_START":
@@ -86,6 +96,8 @@ function reducer(state: AppState, action: Action): AppState {
 			return { ...state, selectedFuels: action.payload };
 		case "SET_CACHE_INFO":
 			return { ...state, cacheInfo: action.payload };
+		case "SET_APPLIED_SCENARIOS":
+			return { ...state, appliedScenarios: action.payload };
 		case "RESET":
 			return {
 				...state,
@@ -95,6 +107,7 @@ function reducer(state: AppState, action: Action): AppState {
 				error: null,
 				fetchProgress: null,
 				cacheInfo: null,
+				appliedScenarios: [],
 			};
 		default:
 			return state;
@@ -106,26 +119,33 @@ interface AppContextValue {
 	dispatch: React.Dispatch<Action>;
 }
 
+function withApplied(c: AppConstants, applied: string[]): AppConstants {
+	return applied.length ? { ...c, scenarios: applied } : c;
+}
+
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
 	const [state, dispatch] = useReducer(reducer, initialState);
 
-	// Auto-load from cache on mount
+	// Auto-load from per-scenario cache on mount
 	useEffect(() => {
-		const { benchmarkYear } = derivedConstants(initialState.constants.aeoYear);
-		const scenario = activeScenarios(initialState.constants.aeoYear, initialState.constants.scenarios).join("+");
-		const cacheKey = getCacheKey(initialState.constants.aeoYear, scenario, benchmarkYear);
-		const cached = loadCachedData(cacheKey);
-		if (cached) {
-			dispatch({ type: "SET_CACHE_INFO", payload: { timestamp: cached.timestamp, fromCache: true } });
-			dispatch({ type: "FETCH_DONE", payload: cached.data });
+		const { aeoYear } = initialState.constants;
+		const { benchmarkYear } = derivedConstants(aeoYear);
+		const scenarios = activeScenarios(aeoYear, initialState.constants.scenarios);
+		const { data, timestamp, missing } = loadScenarioCaches(aeoYear, scenarios, benchmarkYear);
+		if (data && !missing.length) {
+			dispatch({ type: "SET_CACHE_INFO", payload: { timestamp: timestamp!, fromCache: true } });
+			dispatch({ type: "SET_APPLIED_SCENARIOS", payload: scenarios });
+			dispatch({ type: "FETCH_DONE", payload: data });
 		}
 	}, []);
 
 	// Run pipeline when rawSectorData changes
 	const constantsRef = useRef(state.constants);
 	constantsRef.current = state.constants;
+	const appliedRef = useRef(state.appliedScenarios);
+	appliedRef.current = state.appliedScenarios;
 
 	useEffect(() => {
 		if (!state.rawSectorData) return;
@@ -134,7 +154,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 		const timer = setTimeout(async () => {
 			try {
 				const { runPipeline } = await import("../engine/pipeline");
-				const result = runPipeline(state.rawSectorData!, constantsRef.current);
+				const result = runPipeline(state.rawSectorData!, withApplied(constantsRef.current, appliedRef.current));
 				dispatch({ type: "SET_RESULT", payload: result });
 
 				// Auto-set default filters from result
@@ -159,7 +179,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 		const timer = setTimeout(async () => {
 			try {
 				const { runPipeline } = await import("../engine/pipeline");
-				const result = runPipeline(state.rawSectorData!, state.constants);
+				const result = runPipeline(state.rawSectorData!, withApplied(state.constants, appliedRef.current));
 				dispatch({ type: "SET_RESULT", payload: result });
 			} catch (err) {
 				dispatch({ type: "SET_ERROR", payload: String(err) });

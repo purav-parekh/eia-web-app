@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useApp } from "../../context/AppContext";
-import { activeScenarios } from "../../utils/formatters";
 import ChartFilters from "./ChartFilters";
 import ChartPanel from "./ChartPanel";
 import DataTable from "./DataTable";
@@ -10,9 +9,10 @@ const TABS = ["Charts", "Data Table"] as const;
 export default function ResultsTabs() {
 	const [tab, setTab] = useState<(typeof TABS)[number]>("Charts");
 	const { state } = useApp();
-	// all selected scenarios for current AEO year (falls back to default)
-	const scenarios = activeScenarios(state.constants.aeoYear, state.constants.scenarios);
-	const [selectedScenarioTab, setSelectedScenarioTab] = useState(scenarios[0]);
+	// tabs follow scenarios with loaded data, not the live checkbox selection
+	const scenarios = state.appliedScenarios;
+	const [pickedTab, setSelectedScenarioTab] = useState<string>("");
+	const selectedScenarioTab = scenarios.includes(pickedTab) ? pickedTab : scenarios[0];
 
 	return (
 		<div className="rounded-lg border border-gray-200 bg-white shadow-sm">
@@ -53,15 +53,20 @@ export default function ResultsTabs() {
 				))}
 			</div>
 
+			{!selectedScenarioTab && (
+				<div className="p-4 text-sm text-gray-400">Fetch data to see scenarios</div>
+			)}
+			{selectedScenarioTab && (
 			<div className="p-4">
 				{tab === "Charts" && (
 					<div className="space-y-4">
 						<ChartFilters />
-						<ChartPanel />
+						<ChartPanel scenario={selectedScenarioTab} />
 					</div>
 				)}
-				{tab === "Data Table" && <DataTable />}
+				{tab === "Data Table" && <DataTable scenario={selectedScenarioTab} />}
 			</div>
+			)}
 		</div>
 	);
 }

@@ -2,6 +2,7 @@ import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, X
 import { useApp } from "../../context/AppContext";
 import { STATE_TO_DIVISION } from "../../constants/mappings";
 import type { FlatRow } from "../../types";
+import { scenarioMatches } from "../../utils/formatters";
 
 const COLORS = [
 	"#2563eb",
@@ -22,7 +23,7 @@ const COLORS = [
 	"#6d28d9",
 ];
 
-function getDataForChart(
+export function getDataForChart(
 	chartName: string,
 	result: ReturnType<typeof import("../../engine/pipeline").runPipeline>,
 	allYears: number[],
@@ -74,7 +75,7 @@ function getDataForChart(
 	return null;
 }
 
-export default function ChartPanel() {
+export default function ChartPanel({ scenario }: { scenario: string }) {
 	const { state } = useApp();
 	const { pipelineResult, selectedChart, selectedSectors, selectedStates, selectedFuels } = state;
 	const selectedDivisions = new Set(selectedStates.map(s => STATE_TO_DIVISION[s] ?? s));
@@ -98,6 +99,7 @@ export default function ChartPanel() {
 
 	for (let ri = 0; ri < metaRows.length; ri++) {
 		const row = metaRows[ri] as FlatRow;
+		if (!scenarioMatches(String(row[1]), scenario)) continue;
 		const division = String(row[3]);
 		const sector = String(row[4]);
 		const fuel = String(row[5]);

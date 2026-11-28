@@ -28,7 +28,7 @@ export default function NumberInput({
 }: NumberInputProps) {
 	return (
 		<div>
-			<label className={`block text-xs font-medium text-gray-600 mb-1" title={tooltip} ${className}`}>
+			<label className={`block text-xs font-medium text-gray-600 mb-1" title=${tooltip} ${className}`}>
 				{label}
 				<div className="mt-1 flex items-center gap-1">
 					<input

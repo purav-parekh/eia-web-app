@@ -54,3 +54,9 @@ export function derivedConstants(aeoYear: number) {
 	const eiaUrl = `https://api.eia.gov/v2/aeo/${aeoYear}/data/`;
 	return { nistYear, benchmarkYear, scenario, eiaUrl };
 }
+
+/** True if a result row's case (ref20xx normalized to "ref") belongs to a scenario tab id. */
+export function scenarioMatches(rowCase: string, scenario: string): boolean {
+	const norm = (x: string) => (x.startsWith("ref20") ? "ref" : x);
+	return norm(rowCase) === norm(scenario);
+}
