@@ -1,16 +1,8 @@
 import { useMemo, useState } from "react";
+import { DEFAULT_CONSTANTS } from "../../constants/defaults";
+import { useApp } from "../../context/AppContext";
 import { computeEerc } from "../../eerc/calc";
-import {
-	CONTRACT_START_YEARS,
-	DEFAULT_INFLATION,
-	EERC_RELEASE_YEARS,
-	EERC_SECTORS,
-	EERC_STATES,
-	ENCOST_DATASETS,
-	FALLBACK_INFLATION,
-	MAX_TERM,
-	MIN_TERM,
-} from "../../eerc/data";
+import { DEFAULT_INFLATION, EERC_SECTORS, EERC_STATES, FALLBACK_INFLATION, MAX_TERM, MIN_TERM } from "../../eerc/data";
 import { FUELS, type FuelKey } from "../../eerc/types";
 import Card from "../ui/Card";
 import NumberInput from "../ui/NumberInput";
@@ -39,24 +31,19 @@ const INITIAL: FormState = {
 		"Natural Gas": 0,
 		"Residual Oil": 0,
 	},
-	contractStart: CONTRACT_START_YEARS[0],
+	contractStart: DEFAULT_CONSTANTS.aeoYear,
 	term: 10,
 	inflation: defaultInflation(2025),
 };
 
-const YEAR_OPTIONS = EERC_RELEASE_YEARS.map((y) => {
-	const hasData = y in ENCOST_DATASETS;
-	return {
-		value: y,
-		label: hasData ? String(y) : `${y} (no data)`,
-		disabled: !hasData,
-	};
-});
-
 const fmt = (n: number) => `${n.toFixed(2)}%`;
 
 export default function EERCPanel() {
-	const [form, setForm] = useState<FormState>(INITIAL);
+	const { state } = useApp();
+	const [form, setForm] = useState<FormState>(() => ({
+		...INITIAL,
+		contractStart: state.constants?.aeoYear ?? DEFAULT_CONSTANTS.aeoYear,
+	}));
 	const patch = (p: Partial<FormState>) => setForm((f) => ({ ...f, ...p }));
 
 	const isIndustrial = form.sector === "Industrial";
@@ -64,6 +51,8 @@ export default function EERCPanel() {
 	const total = fuels.reduce((sum, f) => sum + (form.shares[f] ?? 0), 0);
 	const totalOk = Math.abs(total - 100) < 1e-9;
 	const termOk = form.term !== null && Number.isInteger(form.term) && form.term >= MIN_TERM && form.term <= MAX_TERM;
+	const aeoYear = state.constants?.aeoYear;
+	const CONTRACT_START_YEARS = [aeoYear, aeoYear + 1, aeoYear + 2, aeoYear + 3];
 
 	const result = useMemo(() => {
 		if (!termOk) return null;

@@ -38,7 +38,11 @@ export function solveAnnualAverageRate(C: number, N: number): number {
 }
 
 /** Real escalation rate (fraction) for one fuel over the contract. null if data does not cover the term. */
-export function fuelRate(series: Record<string, number> | undefined, contractStart: number, term: number): number | null {
+export function fuelRate(
+	series: Record<string, number> | undefined,
+	contractStart: number,
+	term: number,
+): number | null {
 	if (!series) return null;
 	const years = Object.keys(series).map(Number);
 	if (years.length === 0) return null;
