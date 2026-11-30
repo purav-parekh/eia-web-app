@@ -145,11 +145,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
 	// Run pipeline when rawSectorData changes
 	const constantsRef = useRef(state.constants);
-	constantsRef.current = state.constants;
 	const appliedRef = useRef(state.appliedScenarios);
-	appliedRef.current = state.appliedScenarios;
 	const fetchedYearRef = useRef(state.fetchedYear);
-	fetchedYearRef.current = state.fetchedYear;
+	useEffect(() => {
+		constantsRef.current = state.constants;
+		appliedRef.current = state.appliedScenarios;
+		fetchedYearRef.current = state.fetchedYear;
+	});
 
 	useEffect(() => {
 		if (!state.rawSectorData) return;
