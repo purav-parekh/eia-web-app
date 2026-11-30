@@ -2,6 +2,7 @@ import { useApp } from "../../context/AppContext";
 import { fetchAllSectors } from "../../engine/fetch";
 import { activeScenarios, derivedConstants } from "../../utils/formatters";
 import { clearAllCachedData, loadScenarioCaches, mergeSectorData, saveScenarioCaches } from "../../utils/localStorage";
+import StaleYearWarning from "../results/StaleYearWarning";
 import FetchProgress from "./FetchProgress";
 import FileUpload from "./FileUpload";
 
@@ -35,6 +36,7 @@ export default function DataSourcePanel() {
 			}
 			dispatch({ type: "SET_CACHE_INFO", payload: { timestamp, fromCache: !cached.missing.length } });
 			dispatch({ type: "SET_APPLIED_SCENARIOS", payload: scenarios });
+			dispatch({ type: "SET_FETCHED_YEAR", payload: constants.aeoYear });
 			dispatch({ type: "FETCH_DONE", payload: merged });
 		} catch (err) {
 			dispatch({ type: "FETCH_ERROR", payload: String(err) });
@@ -76,7 +78,9 @@ export default function DataSourcePanel() {
 							<p>
 								{cacheInfo.fromCache ? "Loaded from cache" : "Fetched from API"} &mdash;{" "}
 								{formatCacheDate(cacheInfo.timestamp)}
+								{state.fetchedYear != null && ` (AEO ${state.fetchedYear})`}
 							</p>
+							<StaleYearWarning />
 							<button onClick={handleClearCache} className="text-red-500 hover:text-red-700 underline">
 								Clear cached data
 							</button>

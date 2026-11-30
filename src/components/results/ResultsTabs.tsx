@@ -3,6 +3,7 @@ import { useApp } from "../../context/AppContext";
 import ChartFilters from "./ChartFilters";
 import ChartPanel from "./ChartPanel";
 import DataTable from "./DataTable";
+import StaleYearWarning from "./StaleYearWarning";
 
 const TABS = ["Charts", "Data Table"] as const;
 
@@ -16,6 +17,7 @@ export default function ResultsTabs() {
 
 	return (
 		<div className="rounded-lg border border-gray-200 bg-white shadow-sm">
+			<StaleYearWarning />
 			{/* <div className="flex border-b border-gray-200"> */}
 			{/* Scenario tabs */}
 			<div className="flex border-b border-gray-200">

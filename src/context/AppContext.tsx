@@ -21,9 +21,11 @@ interface AppState {
 	cacheInfo: CacheInfo | null;
 	/** scenarios whose data is loaded; drives tabs/graphs (not the checkboxes) */
 	appliedScenarios: string[];
+	fetchedYear: number | null;
 }
 
 type Action =
+	| { type: "SET_FETCHED_YEAR"; payload: number | null }
 	| { type: "SET_CONSTANTS"; payload: Partial<AppConstants> }
 	| { type: "SET_MODE"; payload: DataSourceMode }
 	| { type: "FETCH_START" }
@@ -56,18 +58,15 @@ const initialState: AppState = {
 	selectedFuels: ["Electricity"],
 	cacheInfo: null,
 	appliedScenarios: [],
+	fetchedYear: null,
 };
 
 function reducer(state: AppState, action: Action): AppState {
 	switch (action.type) {
-		case "SET_CONSTANTS": {
-			const next = { ...state, constants: { ...state.constants, ...action.payload } };
-			// year change invalidates loaded data and applied scenarios
-			if (action.payload.aeoYear !== undefined && action.payload.aeoYear !== state.constants.aeoYear) {
-				return { ...next, rawSectorData: null, pipelineResult: null, appliedScenarios: [], cacheInfo: null, status: "idle" };
-			}
-			return next;
-		}
+		case "SET_FETCHED_YEAR":
+			return { ...state, fetchedYear: action.payload };
+		case "SET_CONSTANTS":
+			return { ...state, constants: { ...state.constants, ...action.payload } };
 		case "SET_MODE":
 			return { ...state, dataSourceMode: action.payload };
 		case "FETCH_START":
@@ -108,6 +107,7 @@ function reducer(state: AppState, action: Action): AppState {
 				fetchProgress: null,
 				cacheInfo: null,
 				appliedScenarios: [],
+				fetchedYear: null,
 			};
 		default:
 			return state;
@@ -119,8 +119,9 @@ interface AppContextValue {
 	dispatch: React.Dispatch<Action>;
 }
 
-function withApplied(c: AppConstants, applied: string[]): AppConstants {
-	return applied.length ? { ...c, scenarios: applied } : c;
+function withApplied(c: AppConstants, applied: string[], fetchedYear: number | null): AppConstants {
+	const withYear = fetchedYear != null ? { ...c, aeoYear: fetchedYear } : c;
+	return applied.length ? { ...withYear, scenarios: applied } : withYear;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -137,6 +138,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 		if (data && !missing.length) {
 			dispatch({ type: "SET_CACHE_INFO", payload: { timestamp: timestamp!, fromCache: true } });
 			dispatch({ type: "SET_APPLIED_SCENARIOS", payload: scenarios });
+			dispatch({ type: "SET_FETCHED_YEAR", payload: aeoYear });
 			dispatch({ type: "FETCH_DONE", payload: data });
 		}
 	}, []);
@@ -146,6 +148,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 	constantsRef.current = state.constants;
 	const appliedRef = useRef(state.appliedScenarios);
 	appliedRef.current = state.appliedScenarios;
+	const fetchedYearRef = useRef(state.fetchedYear);
+	fetchedYearRef.current = state.fetchedYear;
 
 	useEffect(() => {
 		if (!state.rawSectorData) return;
@@ -154,15 +158,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 		const timer = setTimeout(async () => {
 			try {
 				const { runPipeline } = await import("../engine/pipeline");
-				const result = runPipeline(state.rawSectorData!, withApplied(constantsRef.current, appliedRef.current));
+				const result = runPipeline(
+					state.rawSectorData!,
+					withApplied(constantsRef.current, appliedRef.current, fetchedYearRef.current),
+				);
 				dispatch({ type: "SET_RESULT", payload: result });
 
 				// Auto-set default filters from result
 				const sectors = [...new Set(result.energyIndicesRows.map((r) => String(r[4])))].sort();
 				const fuels = [...new Set(result.energyIndicesRows.map((r) => String(r[5])))].sort();
 				if (!state.selectedSectors.length) dispatch({ type: "SET_SELECTED_SECTORS", payload: sectors.slice(0, 1) });
-				if (!state.selectedStates.length)
-					dispatch({ type: "SET_SELECTED_STATES", payload: ["United States"] });
+				if (!state.selectedStates.length) dispatch({ type: "SET_SELECTED_STATES", payload: ["United States"] });
 				if (!state.selectedFuels.length)
 					dispatch({ type: "SET_SELECTED_FUELS", payload: fuels.filter((f) => f === "Electricity").slice(0, 1) });
 			} catch (err) {
@@ -179,7 +185,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 		const timer = setTimeout(async () => {
 			try {
 				const { runPipeline } = await import("../engine/pipeline");
-				const result = runPipeline(state.rawSectorData!, withApplied(state.constants, appliedRef.current));
+				const result = runPipeline(
+					state.rawSectorData!,
+					withApplied(state.constants, appliedRef.current, fetchedYearRef.current),
+				);
 				dispatch({ type: "SET_RESULT", payload: result });
 			} catch (err) {
 				dispatch({ type: "SET_ERROR", payload: String(err) });
