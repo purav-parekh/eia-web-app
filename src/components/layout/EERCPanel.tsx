@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
-import { DEFAULT_CONSTANTS } from "../../constants/defaults";
+import { useEffect, useMemo, useState } from "react";
+import { DEFAULT_CONSTANTS, ratesForYear } from "../../constants/defaults";
 import { useApp } from "../../context/AppContext";
 import { computeEerc } from "../../eerc/calc";
-import { DEFAULT_INFLATION, EERC_SECTORS, EERC_STATES, FALLBACK_INFLATION, MAX_TERM, MIN_TERM } from "../../eerc/data";
+import { EERC_SECTORS, EERC_STATES, MAX_TERM, MIN_TERM } from "../../eerc/data";
 import { FUELS, type FuelKey } from "../../eerc/types";
+import { RateInput } from "../constants/ConstantsPanel";
 import Card from "../ui/Card";
 import NumberInput from "../ui/NumberInput";
 import Select from "../ui/Select";
@@ -15,10 +16,7 @@ interface FormState {
 	shares: Record<FuelKey, number | null>;
 	contractStart: number;
 	term: number | null;
-	inflation: number | null;
 }
-
-const defaultInflation = (year: number) => DEFAULT_INFLATION[year] ?? FALLBACK_INFLATION;
 
 const INITIAL: FormState = {
 	dataYear: 2025,
@@ -33,7 +31,6 @@ const INITIAL: FormState = {
 	},
 	contractStart: DEFAULT_CONSTANTS.aeoYear,
 	term: 10,
-	inflation: defaultInflation(2025),
 };
 
 const fmt = (n: number) => `${n.toFixed(2)}%`;
@@ -45,6 +42,16 @@ export default function EERCPanel() {
 		contractStart: state.constants?.aeoYear ?? DEFAULT_CONSTANTS.aeoYear,
 	}));
 	const patch = (p: Partial<FormState>) => setForm((f) => ({ ...f, ...p }));
+
+	// EERC keeps its own inflation (fraction). Seeded from constants.inf on mount and re-synced when the AEO year
+	// changes; EERC edits never write back to the Constants panel.
+	const [inf, setInf] = useState<number>(state.constants.inf);
+	const constantsInf = state.constants.inf;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: sync only on year change, not on every CP inf edit
+	useEffect(() => {
+		setInf(constantsInf);
+	}, [state.constants.aeoYear]);
+	const inflationPct = Number.isFinite(inf) ? inf * 100 : null;
 
 	const isIndustrial = form.sector === "Industrial";
 	const fuels = FUELS.filter((f) => f !== "Coal" || isIndustrial);
@@ -64,9 +71,9 @@ export default function EERCPanel() {
 			shares,
 			contractStart: form.contractStart,
 			term: form.term!,
-			inflation: form.inflation,
+			inflation: inflationPct,
 		});
-	}, [form, termOk]);
+	}, [form, termOk, inflationPct]);
 
 	function setSector(sector: string) {
 		// Coal only applies to Industrial
@@ -168,19 +175,21 @@ export default function EERCPanel() {
 
 				<Card title="Annual Inflation Rate">
 					<div className="grid grid-cols-2 gap-2 place-items-center">
-						<NumberInput
-							label="Inflation"
-							value={form.inflation}
-							step={0.1}
-							suffix="%"
-							onChange={(inflation) => patch({ inflation })}
+						<RateInput
+							label="Inflation Rate"
+							value={inf}
+							onChange={setInf}
+							tooltip="Implied long-term inflation rate (initialized from Constants panel; edits here do not change it)"
 						/>
 						<button
 							type="button"
-							onClick={() => patch({ inflation: defaultInflation(form.dataYear) })}
+							onClick={() => {
+								const d = ratesForYear(aeoYear);
+								if (d) setInf(d.inf);
+							}}
 							className="text-xs text-blue-600 hover:underline"
 						>
-							Reset to default ({defaultInflation(form.dataYear)}%)
+							Reset to default ({((ratesForYear(aeoYear)?.inf ?? inf) * 100).toFixed(1)}%)
 						</button>
 					</div>
 				</Card>
