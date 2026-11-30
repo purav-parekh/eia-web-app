@@ -1,6 +1,6 @@
 export interface AppConstants {
 	aeoYear: number;
-	scenario?: string;
+	scenarios?: string[];
 	doe: number;
 	st: number;
 	lt: number;
