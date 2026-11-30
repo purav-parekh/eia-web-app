@@ -1,19 +1,13 @@
 import { DIVISION_ORDER, REGION_IDS, SERIES } from "../constants/mappings";
 import type { EIARecord } from "../types";
 
-function buildSeriesParams(sector: string): string {
-	const parts: string[] = [];
-	for (const base of SERIES[sector]) {
-		for (const division of DIVISION_ORDER) {
-			parts.push(`facets[seriesId][]=${base}_NA_${division}_y13dlrpmmbtu`);
-		}
-	}
-	return parts.join("&");
+function seriesIds(sector: string): string[] {
+	return SERIES[sector].flatMap((base) =>
+		DIVISION_ORDER.map((division) => `${base}_NA_${division}_y13dlrpmmbtu`),
+	);
 }
 
 const API_KEY = import.meta.env.VITE_EIA_API_KEY;
-
-const REGION_PARAMS = REGION_IDS.map((id) => `facets[regionId][]=${id}`).join("&");
 
 export const default_scenario = (aeoYear: number) => {
 	if (aeoYear <= 2025) return `ref${aeoYear}`;
@@ -27,25 +21,30 @@ export async function fetchSectorData(
 	benchmarkYear: number,
 	onProgress?: (msg: string) => void,
 ): Promise<EIARecord[]> {
-	const url = `https://api.eia.gov/v2/aeo/${aeoYear}/data/`;
-	const seriesParams = buildSeriesParams(sector);
-	const params = new URLSearchParams({
+	// Proxied to https://api.eia.gov (vite dev server / nginx) to avoid CORS preflight.
+	const url = `/eia/v2/aeo/${aeoYear}/data/`;
+	const xParams = {
 		frequency: "annual",
-		"data[0]": "value",
-		"facets[tableId][]": "3",
+		data: ["value"],
+		facets: {
+			tableId: ["3"],
+			regionId: REGION_IDS,
+			seriesId: seriesIds(sector),
+			scenario: scenarios,
+		},
 		start: String(benchmarkYear),
-		"sort[0][column]": "period",
-		"sort[0][direction]": "desc",
-		offset: "0",
-		length: "5000",
-		api_key: API_KEY,
-	});
-	for (const s of scenarios) params.append("facets[scenario][]", s);
+		sort: [{ column: "period", direction: "desc" }],
+		offset: 0,
+		length: 5000,
+	};
 
-	const fullUrl = `${url}?${REGION_PARAMS}&${seriesParams}&${params.toString()}`;
+	// api_key must stay in the URL; everything else goes in X-Params.
+	const fullUrl = `${url}?api_key=${encodeURIComponent(API_KEY)}`;
 	if (onProgress) onProgress(`Fetching ${sector}...`);
 
-	const response = await fetch(fullUrl);
+	const response = await fetch(fullUrl, {
+		headers: { "X-Params": JSON.stringify(xParams) },
+	});
 	if (!response.ok) {
 		throw new Error(`EIA API error ${response.status}: ${await response.text()}`);
 	}
